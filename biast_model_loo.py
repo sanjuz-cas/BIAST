@@ -1,6 +1,10 @@
 """
 BIAST: Bidirectional Analytic Spectral Transform
-Full implementation following the paper.
+Legacy NumPy implementation for the earlier BIAST formulation.
+
+This module is not the source of the Phase 3 benchmark reported in the
+publication revision. Phase 3 results were produced by
+``biast_ieee_phase3_gpu_runner.py``; see README.md for the method differences.
 
 Modules:
 ASC  - Adaptive Spectral Compression
@@ -96,9 +100,10 @@ def relu(x):
 # ==============================================================================
 class ASC:
     """
-    PCA-based dimensionality reduction via truncated randomized SVD.
+    Legacy PCA-based dimensionality reduction via a covariance/Gram
+    eigendecomposition. This is not the Phase 3 CUDA implementation.
     Retains the minimum principal components whose cumulative
-    explained variance >= tau (default tau=0.95 per paper).
+    explained variance >= tau (default tau=0.95).
     Covariance computed in float32 to avoid doubling input memory.
     """
     def __init__(self, tau=0.95):
@@ -154,8 +159,8 @@ class ASC:
 # ==============================================================================
 class GRP:
     """
-    Random orthonormal projection (Johnson-Lindenstrauss).
-    proj_dim=None keeps the same dimensionality.
+    Legacy seeded orthonormal projection. ``proj_dim=None`` keeps the
+    same dimensionality. Phase 3 uses a square QR rotation after ASC.
     """
     def __init__(self, proj_dim=None, seed=42):
         self.proj_dim = proj_dim
@@ -393,3 +398,4 @@ class BIAST:
 
     def score(self, X, y):
         return float(np.mean(self.predict(X) == np.asarray(y)))
+
