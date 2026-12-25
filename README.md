@@ -33,6 +33,9 @@ generations without an explicit protocol match.
 - `make_publication_figures.py`: exports vector PDF and 600-dpi PNG figures
   from the cleaned Phase 3 result tables. Requires pandas, matplotlib, numpy,
   and scipy.
+- `experiments_to_run.py`: writes a staged experiment plan. It does not
+  download data or start jobs. Run `python experiments_to_run.py --output
+  BIAST_Research_Experiment_Plan.md`.
 
 ## Reproducing figures
 
@@ -49,7 +52,8 @@ python make_publication_figures.py \
 
 The script writes `biast_phase3_pipeline.pdf`,
 `paired_accuracy_differences.pdf`, and `depth_selection_regret.pdf` (plus PNG
-previews). Use the PDF figures in LaTeX.
+previews). Add `--components /path/to/component_factorial_statistics.csv` to
+also export the component-effect plot. Use the PDF figures in LaTeX.
 
 ## Evidence and limitations
 

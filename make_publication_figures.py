@@ -205,17 +205,54 @@ def comparison_figure(results_path: Path, depth_path: Path, output: Path) -> Non
     save(fig, output / "depth_selection_regret")
 
 
+def component_figure(path: Path, output: Path) -> None:
+    """Plot precomputed component contrasts and their 95% intervals."""
+    data = pd.read_csv(path)
+    required = {"feature_mode", "comparison", "mean_difference", "ci95_low", "ci95_high"}
+    missing = required.difference(data.columns)
+    if missing:
+        raise ValueError(f"Missing component columns: {sorted(missing)}")
+    data = data.copy()
+    data["label"] = data["feature_mode"].map({"full": "Full", "forward_only": "Forward-only"}).fillna(data["feature_mode"])
+    data["comparison"] = data["comparison"].str.replace(" with ", "\nwith ", regex=False)
+    data = data.iloc[::-1].reset_index(drop=True)
+    y = np.arange(len(data))
+    means = data["mean_difference"].to_numpy() * 100
+    lo = data["ci95_low"].to_numpy() * 100
+    hi = data["ci95_high"].to_numpy() * 100
+    colors = [TEAL if mode == "full" else BLUE for mode in data["feature_mode"]]
+    fig, ax = plt.subplots(figsize=(7.15, max(3.0, 0.32 * len(data) + 0.75)))
+    ax.axvline(0, color="#7F8991", lw=0.8, zorder=0)
+    for yi, mean, low, high, color in zip(y, means, lo, hi, colors):
+        ax.errorbar(mean, yi, xerr=[[mean - low], [high - mean]], fmt="o", color=color,
+                    ecolor=color, capsize=2.2, ms=4.0, lw=1.0, zorder=2)
+    ax.set_yticks(y)
+    ax.set_yticklabels([f"{r.label}: {r.comparison}" for r in data.itertuples()], fontsize=6.8)
+    ax.set_xlabel("Mean accuracy difference (percentage points)")
+    ax.set_title("Component contrasts with 95% intervals", color=INK, pad=8)
+    ax.grid(axis="x", color="#DCE1E5", lw=0.55)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.text(0.99, -0.08, "Four dataset-level paired units per contrast.", ha="right", va="top",
+            transform=ax.transAxes, color=MUTED, fontsize=6.6)
+    save(fig, output / "component_factorial")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, required=True,
                         help="Phase 3 cleaned result CSV")
     parser.add_argument("--depth", type=Path, required=True,
                         help="Per-seed depth selection result CSV")
+    parser.add_argument("--components", type=Path,
+                        help="Optional component-factorial summary CSV")
     parser.add_argument("--output", type=Path, default=Path("paper/figures"))
     args = parser.parse_args()
     set_style()
     architecture_figure(args.output)
     comparison_figure(args.results, args.depth, args.output)
+    if args.components:
+        component_figure(args.components, args.output)
     print(f"Wrote publication figures to {args.output.resolve()}")
 
 
